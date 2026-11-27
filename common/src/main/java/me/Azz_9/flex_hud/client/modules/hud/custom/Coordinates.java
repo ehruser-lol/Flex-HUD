@@ -49,7 +49,7 @@ public class Coordinates extends AbstractTextModule {
 	private static final int COORDS_COLOR = 0xFF44C4FF;
 	private static final int DIRECTION_COLOR = 0xFFF6FCFF;
 	private static final int DAY_NIGHT_COLOR = 0xFFFFEB58;
-	private static final int ICON_SIZE = 10;
+	private static final int ICON_SIZE = 9;
 	private static final int GAP = 4;
 
 	public Coordinates(double defaultOffsetX, double defaultOffsetY, @NotNull AnchorPosition defaultAnchorX, @NotNull AnchorPosition defaultAnchorY) {
