@@ -1,12 +1,14 @@
 package me.Azz_9.flex_hud.client.modules.hud.custom;
 
 import static me.Azz_9.flex_hud.CommonClass.MINECRAFT;
+import static me.Azz_9.flex_hud.Constants.MOD_ID;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix3x2fStack;
@@ -29,6 +31,7 @@ import me.Azz_9.flex_hud.client.gui.screens.AbstractConfigurationScreen;
 import me.Azz_9.flex_hud.client.modules.hud.AbstractTextModule;
 import me.Azz_9.flex_hud.client.modules.hud.DisplayMode;
 import me.Azz_9.flex_hud.client.modules.hud.renderable.Renderable;
+import me.Azz_9.flex_hud.client.modules.hud.renderable.RenderableImage;
 import me.Azz_9.flex_hud.client.modules.hud.renderable.RenderableText;
 
 public class Coordinates extends AbstractTextModule {
@@ -37,6 +40,17 @@ public class Coordinates extends AbstractTextModule {
 	private final ConfigBoolean showDirection = new ConfigBoolean(true, "flex_hud.coordinates.config.show_direction");
 	private final ConfigBoolean directionAbreviation = new ConfigBoolean(true, "flex_hud.coordinates.config.direction_abbreviation");
 	private final ConfigEnum<DisplayMode> displayMode = new ConfigEnum<>(DisplayMode.class, DisplayMode.VERTICAL, "flex_hud.coordinates.config.orientation");
+	private final ConfigBoolean iconStyle = new ConfigBoolean(true, "flex_hud.coordinates.config.icon_style");
+	private final ConfigBoolean showDayNight = new ConfigBoolean(true, "flex_hud.coordinates.config.show_day_night");
+
+	private static final Identifier COMPASS_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/compass");
+	private static final Identifier SUN_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/sun");
+	private static final Identifier MOON_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/moon");
+	private static final int COORDS_COLOR = 0xFF44C4FF;
+	private static final int DIRECTION_COLOR = 0xFFF6FCFF;
+	private static final int DAY_NIGHT_COLOR = 0xFFFFEB58;
+	private static final int ICON_SIZE = 10;
+	private static final int GAP = 4;
 
 	public Coordinates(double defaultOffsetX, double defaultOffsetY, @NotNull AnchorPosition defaultAnchorX, @NotNull AnchorPosition defaultAnchorY) {
 		super("coordinates", defaultOffsetX, defaultOffsetY, defaultAnchorX, defaultAnchorY);
@@ -47,6 +61,8 @@ public class Coordinates extends AbstractTextModule {
 		ConfigRegistry.register(getID(), "showDirection", showDirection);
 		ConfigRegistry.register(getID(), "directionAbreviation", directionAbreviation);
 		ConfigRegistry.register(getID(), "displayMode", displayMode);
+		ConfigRegistry.register(getID(), "iconStyle", iconStyle);
+		ConfigRegistry.register(getID(), "showDayNight", showDayNight);
 	}
 
 	@Override
@@ -86,7 +102,9 @@ public class Coordinates extends AbstractTextModule {
 		String yCoords = "Y: " + BigDecimal.valueOf(playerY).setScale(this.numberOfDigits.getValue(), RoundingMode.FLOOR);
 		String zCoords = "Z: " + BigDecimal.valueOf(playerZ).setScale(this.numberOfDigits.getValue(), RoundingMode.FLOOR);
 
-		if (this.displayMode.getValue() == DisplayMode.VERTICAL) {
+		if (this.iconStyle.getValue()) {
+			renderIconStyle(renderables, player, playerX, playerY, playerZ);
+		} else if (this.displayMode.getValue() == DisplayMode.VERTICAL) {
 
 			int hudX = 0;
 			int hudY = 0;
@@ -173,6 +191,65 @@ public class Coordinates extends AbstractTextModule {
 		}
 
 		matrices.popMatrix();
+	}
+
+	/**
+	 * One-line layout: "-88, 64, -164 [compass] SE [sun] D".
+	 * Coordinates, direction and day/night each use a fixed color.
+	 */
+	private void renderIconStyle(List<Renderable> renderables, LocalPlayer player, double playerX, double playerY, double playerZ) {
+		int digits = this.numberOfDigits.getValue();
+		StringBuilder coords = new StringBuilder();
+		coords.append(BigDecimal.valueOf(playerX).setScale(digits, RoundingMode.FLOOR));
+		if (this.showY.getValue()) {
+			coords.append(", ").append(BigDecimal.valueOf(playerY).setScale(digits, RoundingMode.FLOOR));
+		}
+		coords.append(", ").append(BigDecimal.valueOf(playerZ).setScale(digits, RoundingMode.FLOOR));
+
+		boolean shadow = this.shadow.getValue();
+		int textY = 1;
+		int x = 0;
+
+		String coordsText = coords.toString();
+		renderables.add(new RenderableText(x, textY, Component.literal(coordsText), COORDS_COLOR, shadow));
+		x += MINECRAFT.font.width(coordsText);
+
+		if (this.showDirection.getValue()) {
+			String[] direction = getDirection(player);
+			String facing = this.directionAbreviation.getValue() ? direction[1] : direction[0];
+
+			x += GAP;
+			renderables.add(new RenderableImage(x, 0, COMPASS_ICON, ICON_SIZE, ICON_SIZE));
+			x += ICON_SIZE + GAP;
+			renderables.add(new RenderableText(x, textY, Component.literal(facing), DIRECTION_COLOR, shadow));
+			x += MINECRAFT.font.width(facing);
+		}
+
+		if (this.showDayNight.getValue()) {
+			boolean day = isDay();
+			String label = Component.translatable(day ? "flex_hud.coordinates.hud.day" : "flex_hud.coordinates.hud.night").getString();
+
+			x += GAP;
+			renderables.add(new RenderableImage(x, 0, day ? SUN_ICON : MOON_ICON, ICON_SIZE, ICON_SIZE));
+			x += ICON_SIZE + GAP;
+			renderables.add(new RenderableText(x, textY, Component.literal(label), DAY_NIGHT_COLOR, shadow));
+			x += MINECRAFT.font.width(label);
+		}
+
+		setWidth(x);
+		setHeight(ICON_SIZE);
+	}
+
+	/**
+	 * Day/night follows the overworld clock, using the same night window as the weather module
+	 * (12750 to 23250 ticks, roughly sunset to sunrise).
+	 */
+	private static boolean isDay() {
+		if (CommonClass.isEditingLayout || MINECRAFT.level == null) {
+			return true;
+		}
+		int timeOfDay = (int) (MINECRAFT.level.getOverworldClockTime() % 24000L);
+		return timeOfDay < 12750 || timeOfDay > 23250;
 	}
 
 	private String[] getDirection(LocalPlayer player) {
@@ -298,6 +375,19 @@ public class Coordinates extends AbstractTextModule {
 								.setCyclingButtonWidth(80)
 								.setVariable(displayMode)
 								.addDependency(this.getConfigList().getFirstEntry(), false)
+								.build(),
+						new ToggleButtonEntry.Builder()
+								.setToggleButtonWidth(buttonWidth)
+								.setVariable(iconStyle)
+								.addDependency(this.getConfigList().getFirstEntry(), false)
+								.build()
+				);
+				this.addAllEntries(
+						new ToggleButtonEntry.Builder()
+								.setToggleButtonWidth(buttonWidth)
+								.setVariable(showDayNight)
+								.addDependency(this.getConfigList().getFirstEntry(), false)
+								.addDependency(this.getConfigList().getLastEntry(), false)
 								.build()
 				);
 			}

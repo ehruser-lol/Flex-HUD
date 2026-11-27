@@ -139,6 +139,10 @@
 	"flex_hud.coordinates.config.direction_abbreviation": "Direction abbreviation",
 	"flex_hud.coordinates.config.number_of_digits": "Number of digits",
 	"flex_hud.coordinates.config.orientation": "Orientation",
+	"flex_hud.coordinates.config.icon_style": "Icon style",
+	"flex_hud.coordinates.config.show_day_night": "Show day/night",
+	"flex_hud.coordinates.hud.day": "D",
+	"flex_hud.coordinates.hud.night": "N",
 
 	"flex_hud.nether_coordinates": "Nether coordinates",
 	"flex_hud.nether_coordinates.config.enable": "Show nether coordinates",
