@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix3x2fStack;
@@ -33,6 +34,7 @@ import me.Azz_9.flex_hud.client.modules.hud.DisplayMode;
 import me.Azz_9.flex_hud.client.modules.hud.renderable.Renderable;
 import me.Azz_9.flex_hud.client.modules.hud.renderable.RenderableImage;
 import me.Azz_9.flex_hud.client.modules.hud.renderable.RenderableText;
+import me.Azz_9.flex_hud.client.tickables.ChromaColorTickable;
 
 public class Coordinates extends AbstractTextModule {
 	private final ConfigBoolean showY = new ConfigBoolean(true, "flex_hud.coordinates.config.show_y");
@@ -42,11 +44,12 @@ public class Coordinates extends AbstractTextModule {
 	private final ConfigEnum<DisplayMode> displayMode = new ConfigEnum<>(DisplayMode.class, DisplayMode.VERTICAL, "flex_hud.coordinates.config.orientation");
 	private final ConfigBoolean iconStyle = new ConfigBoolean(true, "flex_hud.coordinates.config.icon_style");
 	private final ConfigBoolean showDayNight = new ConfigBoolean(true, "flex_hud.coordinates.config.show_day_night");
+	private final ConfigBoolean coordsChroma = new ConfigBoolean(false, "flex_hud.coordinates.config.coords_chroma");
+	private final ConfigInteger coordsColor = new ConfigInteger(0x44C4FF, "flex_hud.coordinates.config.coords_color");
 
 	private static final Identifier COMPASS_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/compass");
 	private static final Identifier SUN_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/sun");
 	private static final Identifier MOON_ICON = Identifier.fromNamespaceAndPath(MOD_ID, "hud/coordinates/moon");
-	private static final int COORDS_COLOR = 0xFF44C4FF;
 	private static final int DIRECTION_COLOR = 0xFFF6FCFF;
 	private static final int DAY_NIGHT_COLOR = 0xFFFFEB58;
 	private static final int ICON_SIZE = 9;
@@ -63,6 +66,8 @@ public class Coordinates extends AbstractTextModule {
 		ConfigRegistry.register(getID(), "displayMode", displayMode);
 		ConfigRegistry.register(getID(), "iconStyle", iconStyle);
 		ConfigRegistry.register(getID(), "showDayNight", showDayNight);
+		ConfigRegistry.register(getID(), "coordsChroma", coordsChroma);
+		ConfigRegistry.register(getID(), "coordsColor", coordsColor);
 	}
 
 	@Override
@@ -211,7 +216,7 @@ public class Coordinates extends AbstractTextModule {
 		int x = 0;
 
 		String coordsText = coords.toString();
-		renderables.add(new RenderableText(x, textY, Component.literal(coordsText), COORDS_COLOR, shadow));
+		renderables.add(new RenderableText(x, textY, Component.literal(coordsText), getCoordsColor(), shadow));
 		x += MINECRAFT.font.width(coordsText);
 
 		if (this.showDirection.getValue()) {
@@ -238,6 +243,13 @@ public class Coordinates extends AbstractTextModule {
 
 		setWidth(x);
 		setHeight(ICON_SIZE);
+	}
+
+	private int getCoordsColor() {
+		if (this.coordsChroma.getValue()) {
+			return ChromaColorTickable.getColor();
+		}
+		return ARGB.color(255, this.coordsColor.getValue());
 	}
 
 	/**
@@ -388,6 +400,19 @@ public class Coordinates extends AbstractTextModule {
 								.setVariable(showDayNight)
 								.addDependency(this.getConfigList().getFirstEntry(), false)
 								.addDependency(this.getConfigList().getLastEntry(), false)
+								.build(),
+						new ToggleButtonEntry.Builder()
+								.setToggleButtonWidth(buttonWidth)
+								.setVariable(coordsChroma)
+								.addDependency(this.getConfigList().getFirstEntry(), false)
+								.build()
+				);
+				this.addAllEntries(
+						new ColorButtonEntry.Builder()
+								.setColorButtonWidth(buttonWidth)
+								.setVariable(coordsColor)
+								.addDependency(this.getConfigList().getFirstEntry(), false)
+								.addDependency(this.getConfigList().getLastEntry(), true)
 								.build()
 				);
 			}

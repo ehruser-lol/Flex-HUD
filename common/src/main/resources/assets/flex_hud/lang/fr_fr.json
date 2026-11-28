@@ -141,6 +141,8 @@
 	"flex_hud.coordinates.config.orientation": "Orientation",
 	"flex_hud.coordinates.config.icon_style": "Style avec icônes",
 	"flex_hud.coordinates.config.show_day_night": "Afficher jour/nuit",
+	"flex_hud.coordinates.config.coords_chroma": "Couleur chroma des coordonnées",
+	"flex_hud.coordinates.config.coords_color": "Couleur des coordonnées",
 	"flex_hud.coordinates.hud.day": "J",
 	"flex_hud.coordinates.hud.night": "N",
 
