@@ -24,6 +24,7 @@
 	"flex_hud.options_screen.enable.tooltip": "Activer Flex HUD",
 	"flex_hud.options_screen.disable.tooltip": "Désactiver Flex HUD",
 	"flex_hud.options_screen.mod_is_disabled_warning": "⚠ Le mod est désactivé !",
+	"flex_hud.options_screen.update": "Mise à jour dispo",
 
 	"flex_hud.color_entry_widget": "Entrée de couleur",
 	"flex_hud.gradient_widget": "Dégradé de couleur",
@@ -355,7 +356,7 @@
 
 	"flex_hud.server_address.hud.offline": "Hors ligne",
 
-	"flex_hud.playtime.hud.prefix": "Temps de jeu",
+	"flex_hud.playtime.hud.format": "Temps de jeu: %s",
 
 	"flex_hud.reach.hud.unit": "blocs",
 

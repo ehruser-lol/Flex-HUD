@@ -6,14 +6,15 @@ import static me.Azz_9.flex_hud.Constants.MOD_ID;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Ease;
@@ -29,6 +30,7 @@ import me.Azz_9.flex_hud.client.config.ConfigLoader;
 import me.Azz_9.flex_hud.client.gui.Colors;
 import me.Azz_9.flex_hud.client.gui.components.DynamicSpriteIconButton;
 import me.Azz_9.flex_hud.client.modules.Modules;
+import me.Azz_9.flex_hud.utils.UpdateChecker;
 
 public class OptionsScreen extends AbstractBackNavigableScreen {
 	private static final Identifier ENABLED_SPRITE = Identifier.fromNamespaceAndPath(MOD_ID, "icon/options_screen/enabled");
@@ -44,6 +46,7 @@ public class OptionsScreen extends AbstractBackNavigableScreen {
 
 	private long initTimestamp;
 	private DynamicSpriteIconButton enableModButton;
+	private Button updateButton;
 	private final List<AbstractWidget> widgets = new ArrayList<>();
 
 	public OptionsScreen() {
@@ -78,7 +81,7 @@ public class OptionsScreen extends AbstractBackNavigableScreen {
 				.build();
 
 		// edit layout button
-		SpriteIconButton editLayoutButton = SpriteIconButton.TextAndIcon.builder(
+		SpriteIconButton editLayoutButton = SpriteIconButton.builder(
 						Component.empty(),
 						(btn) -> {
 							MINECRAFT.gui.setScreen(new EditLayoutScreen(this));
@@ -94,6 +97,21 @@ public class OptionsScreen extends AbstractBackNavigableScreen {
 				(height - SQUARE_BUTTONS_SIZE) / 2
 		);
 
+		// update button, only shown when a newer version exists
+		updateButton = Button.builder(
+						Component.translatable("flex_hud.options_screen.update"),
+						_ -> {
+							if (UpdateChecker.isUpdateAvailable()) {
+								UpdateChecker.dismissUpdate();
+								ConfirmLinkScreen.confirmLinkNow(this, UpdateChecker.getLatestVersionPage());
+							}
+						}
+				).bounds((width - CENTRAL_BUTTON_WIDTH) / 2, height / 2 + 35, CENTRAL_BUTTON_WIDTH, SQUARE_BUTTONS_SIZE)
+				.build();
+
+
+		widgets.add(updateButton);
+		this.addRenderableWidget(updateButton);
 		widgets.add(enableModButton);
 		widgets.add(modulesButton);
 		widgets.add(editLayoutButton);
@@ -113,7 +131,7 @@ public class OptionsScreen extends AbstractBackNavigableScreen {
 	}
 
 	@Override
-	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
 		float progress = Math.min((float) (System.currentTimeMillis() - initTimestamp) / ANIMATION_DURATION, 1.0f);
 		float easedProgress = Ease.outQuad(progress);
 
@@ -127,18 +145,21 @@ public class OptionsScreen extends AbstractBackNavigableScreen {
 		double y = height / 2.0 - iconHeight / 2.0 - 35;
 		y -= 16 * easedProgress; // go up smoothly
 
+		// the check may finish while the screen is already open
+		updateButton.setVisible(UpdateChecker.isUpdateAvailable() && !UpdateChecker.isUpdateDismissed());
+
 		for (AbstractWidget widget : widgets) {
 			widget.setAlpha(easedProgress);
 		}
 
-		super.extractRenderState(graphics, mouseX, mouseY, delta);
+		super.extractRenderState(graphics);
 
 		Matrix3x2fStack matrices = graphics.pose();
 		matrices.pushMatrix();
 		matrices.translate((float) x, (float) y);
 
 		// Draw the icon
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, LOGO_WITHOUT_BG, 0, 0, iconWidth, iconHeight, easedProgress);
+		graphics.blitSprite(GuiPipeline.TEXTURED, LOGO_WITHOUT_BG, 0, 0, iconWidth, iconHeight, easedProgress);
 
 		matrices.popMatrix();
 

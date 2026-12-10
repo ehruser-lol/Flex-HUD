@@ -1,5 +1,6 @@
 package me.Azz_9.flex_hud.platform;
 
+import static me.Azz_9.flex_hud.Constants.MOD_ID;
 import static me.Azz_9.flex_hud.Constants.NEOFORGE;
 
 import net.minecraft.client.DeltaTracker;
@@ -50,6 +51,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 	}
 
 	@Override
+	public @NotNull String getModVersion() {
+		return ModList.get().getModContainerById(MOD_ID).orElseThrow()
+				.getModInfo().getVersion().toString();
+	}
+
+	@Override
 	public void registerClientStartEvent(@NotNull Runnable runnable) {
 		NeoForge.EVENT_BUS.addListener((ClientStartedEvent event) -> runnable.run());
 	}
@@ -80,7 +87,7 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 			@NotNull Identifier identifier,
 			@NotNull BiConsumer<GuiGraphicsExtractor, DeltaTracker> hudElement
 	) {
-		eventBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelow(beforeThis, identifier, hudElement::accept));
+		eventBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelow(beforeThis, identifier, graphics -> hudElement.accept(graphics, graphics.deltaTracker())));
 	}
 
 	@Override

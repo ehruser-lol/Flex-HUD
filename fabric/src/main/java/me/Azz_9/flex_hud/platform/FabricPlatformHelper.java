@@ -1,6 +1,7 @@
 package me.Azz_9.flex_hud.platform;
 
 import static me.Azz_9.flex_hud.Constants.FABRIC;
+import static me.Azz_9.flex_hud.Constants.MOD_ID;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -47,6 +48,12 @@ public class FabricPlatformHelper implements IPlatformHelper {
 	}
 
 	@Override
+	public @NotNull String getModVersion() {
+		return FabricLoader.getInstance().getModContainer(MOD_ID).orElseThrow()
+				.getMetadata().getVersion().getFriendlyString();
+	}
+
+	@Override
 	public void registerClientStartEvent(@NotNull Runnable runnable) {
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> runnable.run());
 	}
@@ -76,7 +83,7 @@ public class FabricPlatformHelper implements IPlatformHelper {
 		HudElementRegistry.attachElementBefore(
 				beforeThis,
 				identifier,
-				hudElement::accept
+				graphics -> hudElement.accept(graphics, graphics.deltaTracker())
 		);
 	}
 
